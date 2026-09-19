@@ -1,0 +1,97 @@
+THE PROMPTS — every one, word for word
+"Build It With AI" · Episode 3 · The Cash-Flow Forecaster
+
+These are the exact prompts that appear on screen in the episode, in
+order. Paste them into Claude (or any capable AI assistant) one at a
+time and you will get this tool. Prompt 2 and Prompt 3 only exist
+because the first version was wrong — and finding that out is the
+actual skill. Keep them.
+
+===============================================================
+PROMPT 1 — THE SPEC (typed on screen, verbatim)
+
+Build me a single-file cash-flow forecaster I can open in a browser. No installs, no accounts, no internet.
+
+GOAL
+Show me a rolling 13-week cash forecast: what comes in, what goes out, and my bank balance at the end of every week — and tell me the first week my balance goes negative, before it happens.
+
+DATA
+- One opening bank balance and an "as of" date.
+- A list of money coming IN. Each one: name, amount, a date, how often it repeats (once / weekly / every 2 weeks / monthly / quarterly), and a confidence percentage, because an invoice I expect is not the same as cash I have.
+- A list of money going OUT, same fields, no confidence.
+- Weeks run Monday to Sunday. Label each week by the Friday inside it, because that is the day I actually look.
+
+RULES
+- Closing balance carries forward week to week. Week 1 opens at the bank balance I typed.
+- Inflows count at amount x confidence. Outflows count in full.
+- Monthly and quarterly items keep their day of the month. If that day does not exist in a shorter month, use the last day of that month. Do not silently skip the month.
+- Flag the DANGER WEEK: the first week the closing balance drops below zero. Also flag the first week it drops below a cash cushion I set.
+- Give me three what-if controls that recalculate live: customers pay N days late, sales come in X percent under, and a cushion amount.
+- If a late payment pushes money past week 13, it is not in the forecast. Do not quietly park it in the last week.
+
+SHOW ME
+A dashboard: the headline numbers on top, a chart of the 13 weeks with the danger week marked, and the week-by-week table underneath. Everything recalculates the moment I change anything.
+
+Plain HTML, CSS and JavaScript in ONE file. No libraries, no CDN links, nothing loaded from the internet. Save my data in the browser so it is still there tomorrow. Expose a window.CFF object with the state and the forecast function so I can test it.
+PROMPT 2 — THE FIX (typed on screen, verbatim)
+
+I wrote an independent checker in a different language and pointed it at your forecast. It refused to run. One of my recurring costs has the date 2026-09-31. September has thirty days. There is no September 31st.
+
+The browser did not complain. It silently turned it into October 1st — so that truck payment, and every one after it, quietly moved a day. My forecast was wrong and nothing on screen said so.
+
+Fix this properly, not just in the sample data:
+
+1. Reject impossible dates instead of rolling them over. Parse the date, build it back into text, and if it does not come back identical, it is not a real date.
+2. Any row with a bad date is excluded from the maths and shown to me in a warning strip at the top that names the row and the date. Never drop a row silently.
+3. Do the same check when I type a new row in — do not let a bad date into the file in the first place.
+4. Put the validator on the window.CFF object so my checker can test it directly.
+
+Then tell me, in one sentence, what my forecast actually said before the fix and after it.
+PROMPT 3 — THE ONE THAT MATTERS (typed on screen, verbatim)
+
+I ran 5,808 checks against my independent version. Every week, every total, every balance matches. One number does not: "money pushed past week 13" always reports zero.
+
+I looked at why. You only search for incoming money inside a date range you already shifted backwards, so by the time anything gets moved it is mathematically incapable of falling off the end. You did exactly what I asked — late money is not parked in week 13 — but you built it so the tool can never tell me how much left.
+
+That is the whole point of the slider. If I drag it to thirty days and $24,600 drops out of the quarter, I need to see $24,600, not a balance that quietly got worse.
+
+Fix it:
+
+1. Look for incoming money across the real window, then apply the delay, then decide where it lands.
+2. If an item was due inside the 13 weeks and the delay pushes it past the end, add it to a "pushed out of the quarter" total and count it. If it was already outside the window, it does not count — that is not money I lost, it was never in this quarter.
+3. Put that number on the dashboard where I cannot miss it, with how many payments it was.
+4. Keep every other number exactly where it is. If any week changes, you have broken something.
+
+===============================================================
+HOW TO VERIFY WHAT YOU GET BACK
+===============================================================
+Do not trust it because it looks right. A forecast that looks right
+and is wrong is worse than no forecast, because you will act on it.
+
+1. WRITE THE CHECKER SECOND, AND DIFFERENTLY.
+   Ask the AI, in a fresh conversation so it cannot copy its own
+   homework: "Write me an independent implementation of this forecast
+   in Python, using a different approach from the JavaScript version —
+   walk every calendar day and ask whether each item lands on it,
+   rather than generating a sequence. Then compare every number."
+   Two implementations that agree are evidence. One implementation
+   that agrees with itself is not.
+
+2. PUT AN IMPOSSIBLE DATE IN ON PURPOSE.
+   Type 2026-09-31 into a recurring cost. September has 30 days. If
+   the tool accepts it, it is silently moving your money and you have
+   found a real bug. Ours refuses and tells you which row.
+
+3. DRAG THE LATE SLIDER TO THIRTY AND WATCH THE EDGE OF THE QUARTER.
+   Money that gets pushed past week 13 has to be reported, not just
+   quietly dropped. If a tool shows you a worse balance and cannot
+   tell you how much left, it is hiding the most useful number.
+
+4. TURN OFF YOUR INTERNET AND RELOAD THE PAGE.
+   If it still works, nothing is being uploaded. That is not a
+   promise anyone made you — it is something you just proved.
+
+5. CHECK ONE WEEK BY HAND.
+   Pick the danger week. Add up what the table says goes in and out.
+   Compare to the previous week's closing balance. If the arithmetic
+   does not close, nothing else matters.

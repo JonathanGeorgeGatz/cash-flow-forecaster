@@ -1,0 +1,12 @@
+START HERE
+----------
+1. Double-click Cash_Flow_Forecaster.html. That is the whole tool.
+2. Read README.txt for the two-minute setup and how the maths works.
+3. CLAUDE_PROMPT.txt has every prompt from the episode, word for word,
+   plus how to check an AI's work on something that handles your money.
+4. independent_checker.py is the second, separately written version of
+   the forecast used to verify the first. Run it against your own
+   backup file if you want to check ours:  python3 independent_checker.py backup.json out.json
+
+Nothing in here connects to the internet. Nothing is uploaded.
+Sample company and all sample numbers are fictional.

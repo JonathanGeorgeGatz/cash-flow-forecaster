@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cash-Flow Forecaster — 13-week rolling</title>
+<style>
+  :root{
+    --ink:#0f1c2e; --ink2:#41566f; --line:#d9e2ec; --paper:#f4f7fb; --card:#ffffff;
+    --accent:#0d6b5f; --accent2:#12a08c; --warn:#b4531a; --bad:#b3261e; --good:#116b3c;
+    --chip:#eef4fa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif}
+  header{background:var(--ink);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;letter-spacing:.2px}
+  header .sub{color:#9fb3c8;font-size:12.5px}
+  .pill{background:#17324d;color:#9fe6d5;border:1px solid #235070;border-radius:999px;padding:3px 10px;font-size:11.5px;white-space:nowrap}
+  main{display:grid;grid-template-columns:352px 1fr;gap:16px;padding:16px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--ink2);margin:0 0 10px}
+  label{display:block;font-size:12px;color:var(--ink2);margin:8px 0 3px}
+  input,select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:2px solid var(--accent2);outline-offset:0}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1;min-width:0}
+  button{font:inherit;padding:7px 12px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+  button.ghost{background:#fff;color:var(--accent);}
+  button.mini{padding:2px 7px;font-size:12px;border-color:var(--line);background:#fff;color:var(--ink2)}
+  button:hover{filter:brightness(1.06)}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-bottom:14px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+  .kpi .k{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--ink2)}
+  .kpi .v{font-size:19.5px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+  .kpi .n{font-size:11.5px;color:var(--ink2);margin-top:1px}
+  .kpi.alert{border-color:#e6b4ae;background:#fff6f5}
+  .kpi.alert .v{color:var(--bad)}
+  .kpi.ok .v{color:var(--good)}
+  canvas{width:100%;height:270px;display:block}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;font-size:12.6px;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{color:var(--ink2);font-size:11px;text-transform:uppercase;letter-spacing:.6px;background:#f8fafc}
+  tr.danger td{background:#fff1ef}
+  tr.danger td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+  tr.cushion td{background:#fffaf2}
+  .neg{color:var(--bad)}
+  .pos{color:var(--good)}
+  ul.items{list-style:none;margin:6px 0 0;padding:0;max-height:420px;overflow:auto}
+  ul.items li{display:flex;align-items:center;gap:6px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;margin-bottom:5px;background:#fcfdff}
+  ul.items li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  ul.items li .am{font-variant-numeric:tabular-nums;font-weight:600}
+  ul.items li .mt{font-size:11px;color:var(--ink2)}
+  .scen{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .scen .v{font-weight:700;color:var(--accent)}
+  .note{font-size:11.5px;color:var(--ink2);margin-top:8px}
+  .banner{border-radius:10px;padding:11px 14px;margin-bottom:14px;font-weight:600}
+  .banner.bad{background:#fdecea;border:1px solid #e6b4ae;color:#7d1d17}
+  .banner.good{background:#e9f6ef;border:1px solid #a9d9bf;color:#0e5330}
+  .foot{padding:6px 22px 26px;color:var(--ink2);font-size:12px}
+  @media(max-width:980px){main{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>The Cash-Flow Forecaster</h1>
+  <span class="sub">13-week rolling · Monday to Sunday · labelled by Friday</span>
+  <span class="pill" id="offlinePill">Runs offline · 0 uploads</span>
+  <span class="pill" id="savePill">Saved in this browser</span>
+</header>
+
+<main>
+  <div>
+    <div class="card">
+      <h2>Starting point</h2>
+      <label for="openBal">Bank balance today</label>
+      <input id="openBal" type="number" step="0.01" value="18450">
+      <label for="asOf">As of</label>
+      <input id="asOf" type="date" value="2026-09-14">
+      <label for="buffer">Cash cushion (warn below)</label>
+      <input id="buffer" type="number" step="0.01" value="6000">
+      <div class="note">Week 1 is the Monday-to-Sunday week containing this date.</div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Money coming in</h2>
+      <ul class="items" id="inList"></ul>
+      <button class="ghost" id="addIn" style="width:100%;margin-top:6px">+ Add money in</button>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Money going out</h2>
+      <ul class="items" id="outList"></ul>
+      <button class="ghost" id="addOut" style="width:100%;margin-top:6px">+ Add money out</button>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Your file</h2>
+      <div class="row">
+        <button class="ghost" id="expCsv">Export CSV</button>
+        <button class="ghost" id="expJson">Backup</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="ghost" id="impBtn">Restore</button>
+        <button class="ghost" id="resetBtn">Reset demo</button>
+      </div>
+      <input id="impFile" type="file" accept=".json,application/json" style="display:none">
+      <div class="note">Nothing leaves this computer. The file is yours.</div>
+    </div>
+  </div>
+
+  <div>
+    <div id="banner"></div>
+    <div class="kpis" id="kpis"></div>
+
+    <div class="card">
+      <h2>Closing balance, week by week</h2>
+      <canvas id="chart" width="1100" height="270"></canvas>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>What if</h2>
+      <div class="scen">
+        <div>
+          <label for="late">Customers pay <span class="v" id="lateV">0</span> days late</label>
+          <input id="late" type="range" min="0" max="45" step="1" value="0">
+        </div>
+        <div>
+          <label for="drop">Sales come in <span class="v" id="dropV">0</span>% under</label>
+          <input id="drop" type="range" min="0" max="40" step="1" value="0">
+        </div>
+        <div>
+          <label for="cushion">Cushion <span class="v" id="cushionV">$6,000</span></label>
+          <input id="cushion" type="range" min="0" max="25000" step="500" value="6000">
+        </div>
+      </div>
+      <div class="note">Late days shift every inflow&#39;s date. Money pushed past week 13 leaves the forecast — it is not cash you have in the next 13 weeks.</div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>The 13 weeks</h2>
+      <div style="overflow-x:auto">
+        <table id="tbl">
+          <thead><tr><th>Week</th><th>In</th><th>Out</th><th>Net</th><th>Closing</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+<div class="foot">Sample data is fictional. Built with AI, tested with the network blocked.</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- date helpers (all local-midnight, DST-safe day math) ----------
+  function ymd(s){ var p=String(s).split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+  // A real date survives a round trip. "2026-09-31" does not: the browser rolls it
+  // to 2026-10-01, so iso(ymd(s)) comes back different. That is the whole test.
+  function validDate(s){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||""))) return false;
+    var d=ymd(s);
+    return !isNaN(d.getTime()) && iso(d)===s;
+  }
+  function iso(d){
+    var m=d.getMonth()+1, day=d.getDate();
+    return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(day<10?"0":"")+day;
+  }
+  function utcMs(d){ return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function diffDays(a,b){ return Math.round((utcMs(b)-utcMs(a))/86400000); }
+  function addDays(d,n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()+n); }
+  function daysInMonth(y,m){ return new Date(y, m+1, 0).getDate(); }
+  function addMonthsClamped(anchor, k){
+    var y=anchor.getFullYear(), m=anchor.getMonth()+k, day=anchor.getDate();
+    var ny=y+Math.floor(m/12), nm=((m%12)+12)%12;
+    return new Date(ny, nm, Math.min(day, daysInMonth(ny,nm)));
+  }
+  function mondayOf(d){
+    var dow=d.getDay();            // 0 Sun .. 6 Sat
+    var back=(dow===0)?6:dow-1;    // Monday-start week
+    return addDays(d,-back);
+  }
+  var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function shortDate(d){ return MON[d.getMonth()]+" "+d.getDate(); }
+  function money(n){
+    var neg=n<0, v=Math.abs(n).toFixed(2);
+    var parts=v.split("."), whole=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (neg?"-$":"$")+whole+"."+parts[1];
+  }
+  function money0(n){
+    var neg=n<0, v=Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (neg?"-$":"$")+v;
+  }
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+                    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+
+  // ---------- occurrence expansion ----------
+  // Returns every date this item lands on inside [start,end] inclusive.
+  function occurrences(item, start, end){
+    var out=[], anchor=ymd(item.date), i, d, step, n, k, guard;
+    if(item.kind==="once"){
+      if(diffDays(start,anchor)>=0 && diffDays(anchor,end)>=0) out.push(anchor);
+      return out;
+    }
+    if(item.kind==="weekly" || item.kind==="biweekly"){
+      step = (item.kind==="weekly")?7:14;
+      n = diffDays(anchor,start);
+      k = (n>0) ? Math.floor(n/step) : 0;      // jump close to the window, then walk
+      d = addDays(anchor, k*step);
+      while(diffDays(d,start)>0){ d=addDays(d,step); }
+      guard=0;
+      while(diffDays(d,end)>=0 && guard<400){ out.push(d); d=addDays(d,step); guard++; }
+      return out;
+    }
+    if(item.kind==="monthly" || item.kind==="quarterly"){
+      step = (item.kind==="monthly")?1:3;
+      var mDiff=(start.getFullYear()-anchor.getFullYear())*12 + (start.getMonth()-anchor.getMonth());
+      k = Math.max(0, Math.floor(mDiff/step)-1);
+      guard=0;
+      while(guard<200){
+        d = addMonthsClamped(anchor, k*step);
+        if(diffDays(d,end)<0) break;
+        if(diffDays(start,d)>=0) out.push(d);
+        k++; guard++;
+      }
+      return out;
+    }
+    return out;
+  }
+
+  // ---------- the forecast engine ----------
+  function forecast(st){
+    var asOf=ymd(st.asOf);
+    var wkStart=mondayOf(asOf);
+    var windowEnd=addDays(wkStart, 13*7-1);           // 13 full weeks, last Sunday
+    var weeks=[], i;
+    for(i=0;i<13;i++){
+      var s=addDays(wkStart, i*7);
+      weeks.push({
+        idx:i+1, start:s, end:addDays(s,6), friday:addDays(s,4),
+        label:"W"+(i+1)+" "+shortDate(addDays(s,4)),
+        inflow:0, outflow:0, net:0, closing:0, hits:[]
+      });
+    }
+    var lateDays = st.scenario ? (st.scenario.lateDays|0) : 0;
+    var drop = st.scenario ? (+st.scenario.salesDrop||0) : 0;
+    var dropped=0, droppedCount=0, invalid=[];
+
+    for(var j=0;j<st.items.length;j++){
+      var it=st.items[j];
+      if(!it || !it.date || !isFinite(+it.amount)) continue;
+      if(!validDate(it.date)){ invalid.push({name:it.name, date:it.date, dir:it.dir}); continue; }
+      // Scan the REAL window (reaching back by lateDays so a delayed item that lands
+      // on week 1 is still found), THEN apply the delay, THEN decide where it lands.
+      // Scanning a pre-shifted window would make it impossible for anything to fall
+      // off the end — which is exactly the number the what-if slider has to show.
+      var scanStart = (it.dir==="in") ? addDays(wkStart, -lateDays) : wkStart;
+      var scanEnd   = windowEnd;
+      var occ = occurrences(it, scanStart, scanEnd);
+      for(var o=0;o<occ.length;o++){
+        var due = occ[o];
+        var when = (it.dir==="in") ? addDays(due, lateDays) : due;
+        var amt = +it.amount;
+        if(it.dir==="in"){
+          var conf = (it.confidence==null) ? 100 : +it.confidence;
+          amt = amt * (conf/100) * (1 - drop/100);
+        }
+        var wi = Math.floor(diffDays(wkStart, when)/7);
+        if(wi<0) continue;                       // shifted to before the window: not this quarter
+        if(wi>12){
+          // Was it due inside the quarter? Then the delay is what cost us.
+          if(diffDays(wkStart,due)>=0 && diffDays(due,windowEnd)>=0){ dropped+=amt; droppedCount++; }
+          continue;
+        }
+        var w=weeks[wi];
+        if(it.dir==="in") w.inflow+=amt; else w.outflow+=amt;
+        w.hits.push({name:it.name, dir:it.dir, amount:amt, date:iso(when)});
+      }
+    }
+
+    var bal=+st.openingBalance||0, lowest=null, danger=null, cushion=null;
+    var cushionAmt = +st.buffer||0;
+    var totIn=0, totOut=0;
+    for(i=0;i<13;i++){
+      var w=weeks[i];
+      w.inflow=round2(w.inflow); w.outflow=round2(w.outflow);
+      w.net=round2(w.inflow-w.outflow);
+      bal=round2(bal+w.net);
+      w.closing=bal;
+      totIn+=w.inflow; totOut+=w.outflow;
+      if(lowest===null || w.closing<lowest.closing) lowest=w;
+      if(danger===null && w.closing<0) danger=w;
+      if(cushion===null && w.closing<cushionAmt) cushion=w;
+    }
+    return {
+      weeks:weeks,
+      opening:+st.openingBalance||0,
+      totalIn:round2(totIn), totalOut:round2(totOut),
+      netChange:round2(totIn-totOut),
+      ending:weeks[12].closing,
+      lowest:lowest, danger:danger, cushion:cushion,
+      cushionAmt:cushionAmt,
+      windowStart:wkStart, windowEnd:windowEnd,
+      pushedOut:round2(dropped), pushedOutCount:droppedCount,
+      invalid:invalid
+    };
+  }
+  function round2(n){ return Math.round((n+Number.EPSILON)*100)/100; }
+
+  // ---------- demo data (fictional: Halloway Mechanical, a 6-person HVAC and plumbing contractor) ----------
+  function demoState(){
+    return {
+      openingBalance:18450,
+      asOf:"2026-09-14",
+      buffer:6000,
+      items:[
+        {id:"i1", dir:"in",  name:"Weekly job invoices",         amount:11600, kind:"weekly",   date:"2026-09-18", confidence:85},
+        {id:"i2", dir:"in",  name:"Service plan billing",        amount:7400,  kind:"monthly",  date:"2026-09-21", confidence:95},
+        {id:"i3", dir:"in",  name:"Maintenance retainers",       amount:3100,  kind:"monthly",  date:"2026-09-30", confidence:100},
+        {id:"i4", dir:"in",  name:"Northgate retrofit (final)",  amount:24600, kind:"once",     date:"2026-11-06", confidence:70},
+        {id:"i5", dir:"in",  name:"Ridgeway school RTU job",     amount:16800, kind:"once",     date:"2026-12-04", confidence:60},
+
+        {id:"o1", dir:"out", name:"Payroll (6 staff)",           amount:12400, kind:"biweekly", date:"2026-09-18"},
+        {id:"o2", dir:"out", name:"Shop rent",                   amount:4200,  kind:"monthly",  date:"2026-10-01"},
+        {id:"o3", dir:"out", name:"Truck loans (4)",             amount:3160,  kind:"monthly",  date:"2026-09-30"},
+        {id:"o4", dir:"out", name:"Fuel and fleet",              amount:1450,  kind:"weekly",   date:"2026-09-19"},
+        {id:"o5", dir:"out", name:"Supplier account",            amount:9800,  kind:"monthly",  date:"2026-10-10"},
+        {id:"o6", dir:"out", name:"Liability insurance",         amount:7350,  kind:"quarterly",date:"2026-10-20"},
+        {id:"o7", dir:"out", name:"Software and phones",         amount:690,   kind:"monthly",  date:"2026-09-25"},
+        {id:"o8", dir:"out", name:"Owner draw",                  amount:2400,  kind:"biweekly", date:"2026-09-25"},
+        {id:"o9", dir:"out", name:"Payroll tax deposit",         amount:9400,  kind:"quarterly",date:"2026-10-31"}
+      ],
+      scenario:{lateDays:0, salesDrop:0}
+    };
+  }
+
+  // ---------- state ----------
+  var KEY="cff.v1";
+  var state=load() || demoState();
+  function load(){
+    try{ var raw=localStorage.getItem(KEY); return raw?JSON.parse(raw):null; }catch(e){ return null; }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  // ---------- rendering ----------
+  var $=function(id){ return document.getElementById(id); };
+  var last=null;
+
+  function render(){
+    var f=forecast(state);
+    last=f;
+    renderBanner(f); renderKpis(f); renderChart(f); renderTable(f); renderItems();
+    save();
+  }
+
+  function renderBanner(f){
+    var el=$("banner");
+    var warn="";
+    if(f.invalid && f.invalid.length){
+      warn = "<div class=\"banner bad\" id=\"badDates\">Not a real date — left out of the maths: "+
+        f.invalid.map(function(v){ return esc(v.name)+" ("+esc(v.date)+")"; }).join("; ")+
+        ". Fix the date and it comes back in.</div>";
+    }
+    el.innerHTML=warn;
+    el=document.createElement("div");
+    $("banner").appendChild(el);
+    if(f.danger){
+      el.className="banner bad";
+      el.textContent="Danger week: "+f.danger.label+" closes at "+money(f.danger.closing)+
+        ". That is "+f.danger.idx+" weeks from Monday.";
+    } else if(f.cushion){
+      el.className="banner bad";
+      el.textContent="You stay positive, but "+f.cushion.label+" drops to "+money(f.cushion.closing)+
+        " — under your "+money0(f.cushionAmt)+" cushion.";
+    } else {
+      el.className="banner good";
+      el.textContent="No week goes below your "+money0(f.cushionAmt)+" cushion in the next 13 weeks. Lowest point: "+
+        f.lowest.label+" at "+money(f.lowest.closing)+".";
+    }
+  }
+
+  function renderKpis(f){
+    var cells=[
+      {k:"Balance today", v:money0(f.opening), n:"as of "+shortDate(ymd(state.asOf)), cls:""},
+      {k:"In, 13 weeks", v:money0(f.totalIn), n:"confidence-weighted", cls:""},
+      {k:"Out, 13 weeks", v:money0(f.totalOut), n:"committed spend", cls:""},
+      {k:"Lowest week", v:money0(f.lowest.closing), n:f.lowest.label, cls:(f.lowest.closing<0?"alert":(f.lowest.closing<f.cushionAmt?"":"ok"))},
+      {k:"Danger week", v:(f.danger?f.danger.label:"none"), n:(f.danger?money0(f.danger.closing):"stays positive"), cls:(f.danger?"alert":"ok")},
+      {k:"Pushed out of quarter", v:money0(f.pushedOut), n:(f.pushedOutCount===1?"1 payment lands after week 13":f.pushedOutCount+" payments land after week 13"), cls:(f.pushedOut>0?"alert":"")}
+    ];
+    $("kpis").innerHTML = cells.map(function(c){
+      return "<div class=\"kpi "+c.cls+"\"><div class=\"k\">"+esc(c.k)+"</div><div class=\"v\">"+esc(c.v)+
+             "</div><div class=\"n\">"+esc(c.n)+"</div></div>";
+    }).join("");
+  }
+
+  function renderTable(f){
+    var tb=$("tbl").querySelector("tbody");
+    tb.innerHTML = f.weeks.map(function(w){
+      var cls="";
+      if(f.danger && w.idx===f.danger.idx) cls="danger";
+      else if(f.cushion && w.idx===f.cushion.idx) cls="cushion";
+      return "<tr class=\""+cls+"\"><td>"+esc(w.label)+"</td>"+
+        "<td>"+money(w.inflow)+"</td>"+
+        "<td>"+money(w.outflow)+"</td>"+
+        "<td class=\""+(w.net<0?"neg":"pos")+"\">"+money(w.net)+"</td>"+
+        "<td class=\""+(w.closing<0?"neg":"")+"\"><b>"+money(w.closing)+"</b></td></tr>";
+    }).join("");
+  }
+
+  function renderItems(){
+    ["in","out"].forEach(function(dir){
+      var ul=$(dir==="in"?"inList":"outList");
+      var rows=state.items.filter(function(it){ return it.dir===dir; });
+      ul.innerHTML = rows.map(function(it){
+        var meta=kindLabel(it.kind)+" · "+shortDate(ymd(it.date))+(dir==="in"?(" · "+(it.confidence==null?100:it.confidence)+"%"):"");
+        return "<li data-id=\""+esc(it.id)+"\"><span class=\"nm\">"+esc(it.name)+
+               "<br><span class=\"mt\">"+esc(meta)+"</span></span>"+
+               "<span class=\"am\">"+money0(it.amount)+"</span>"+
+               "<button class=\"mini edit\" data-id=\""+esc(it.id)+"\">edit</button>"+
+               "<button class=\"mini del\" data-id=\""+esc(it.id)+"\">x</button></li>";
+      }).join("") || "<li><span class=\"nm mt\">Nothing here yet.</span></li>";
+    });
+  }
+  function kindLabel(k){
+    return {once:"one-off", weekly:"weekly", biweekly:"every 2 weeks", monthly:"monthly", quarterly:"quarterly"}[k]||k;
+  }
+
+  function renderChart(f){
+    var c=$("chart"), ctx=c.getContext("2d");
+    var W=c.width, H=c.height, padL=64, padR=16, padT=16, padB=34;
+    ctx.clearRect(0,0,W,H);
+    var vals=f.weeks.map(function(w){ return w.closing; }).concat([0, f.opening]);
+    var mx=Math.max.apply(null, vals), mn=Math.min.apply(null, vals);
+    if(mx===mn){ mx=mx+1000; mn=mn-1000; }
+    var pad=(mx-mn)*0.12; mx+=pad; mn-=pad;
+    var plotW=W-padL-padR, plotH=H-padT-padB;
+    function X(i){ return padL + plotW*(i+0.5)/13; }
+    function Y(v){ return padT + plotH*(mx-v)/(mx-mn); }
+
+    // gridlines
+    ctx.strokeStyle="#e6edf5"; ctx.lineWidth=1; ctx.fillStyle="#6b7f96"; ctx.font="11px Segoe UI, sans-serif";
+    for(var g=0; g<=4; g++){
+      var v=mn+(mx-mn)*g/4, y=Y(v);
+      ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+      ctx.textAlign="right"; ctx.fillText(money0(v), padL-8, y+4);
+    }
+    // danger band
+    if(f.danger){
+      var dx=X(f.danger.idx-1), bw=plotW/13;
+      ctx.fillStyle="rgba(179,38,30,0.09)";
+      ctx.fillRect(dx-bw/2, padT, bw, plotH);
+    }
+    // zero line
+    if(mn<0 && mx>0){
+      var zy=Y(0);
+      ctx.strokeStyle="#b3261e"; ctx.setLineDash([5,4]); ctx.beginPath();
+      ctx.moveTo(padL,zy); ctx.lineTo(W-padR,zy); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // net bars
+    var bw2=Math.max(6, plotW/13*0.44);
+    f.weeks.forEach(function(w,i){
+      var y0=Y(0)>padT+plotH?padT+plotH:Y(0);
+      var base=(mn<0&&mx>0)?Y(0):padT+plotH;
+      var yv=Y(w.net+0); // net drawn against the same scale for shape only
+      ctx.fillStyle = w.net<0 ? "rgba(179,38,30,0.30)" : "rgba(18,160,140,0.30)";
+      var top=Math.min(base, Y(w.net)), h=Math.abs(base-Y(w.net));
+      ctx.fillRect(X(i)-bw2/2, top, bw2, h);
+    });
+    // closing balance line
+    ctx.strokeStyle="#0d6b5f"; ctx.lineWidth=2.4; ctx.beginPath();
+    f.weeks.forEach(function(w,i){ var x=X(i), y=Y(w.closing); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+    ctx.stroke();
+    f.weeks.forEach(function(w,i){
+      ctx.beginPath(); ctx.arc(X(i), Y(w.closing), 3.6, 0, Math.PI*2);
+      ctx.fillStyle = w.closing<0 ? "#b3261e" : "#0d6b5f"; ctx.fill();
+    });
+    // x labels
+    ctx.fillStyle="#6b7f96"; ctx.textAlign="center";
+    f.weeks.forEach(function(w,i){
+      if(i%2===0 || (f.danger&&w.idx===f.danger.idx)){
+        ctx.fillStyle=(f.danger&&w.idx===f.danger.idx)?"#b3261e":"#6b7f96";
+        ctx.fillText(w.label, X(i), H-14);
+      }
+    });
+  }
+
+  // ---------- editing ----------
+  function uid(){ return "x"+Math.random().toString(36).slice(2,9); }
+  function addItem(dir){
+    var name=prompt(dir==="in"?"What is coming in?":"What is going out?");
+    if(name===null) return;
+    var amount=parseFloat(prompt("How much? (numbers only)","1000"));
+    if(!isFinite(amount)) return;
+    var kind=(prompt("How often? once / weekly / biweekly / monthly / quarterly","monthly")||"monthly").toLowerCase().trim();
+    if(["once","weekly","biweekly","monthly","quarterly"].indexOf(kind)<0) kind="monthly";
+    var date=prompt("First date (YYYY-MM-DD)", state.asOf);
+    if(!validDate(date)){ alert("That is not a real date. Check the day of the month."); return; }
+    var it={id:uid(), dir:dir, name:name||"(unnamed)", amount:amount, kind:kind, date:date};
+    if(dir==="in"){
+      var conf=parseFloat(prompt("How confident, 0-100?","90"));
+      it.confidence=isFinite(conf)?Math.max(0,Math.min(100,conf)):100;
+    }
+    state.items.push(it); render();
+  }
+
+  document.addEventListener("click", function(e){
+    var b=e.target.closest ? e.target.closest("button") : null;
+    if(!b) return;
+    if(b.classList.contains("del")){
+      state.items=state.items.filter(function(it){ return it.id!==b.getAttribute("data-id"); });
+      render();
+    } else if(b.classList.contains("edit")){
+      var it=state.items.filter(function(x){ return x.id===b.getAttribute("data-id"); })[0];
+      if(!it) return;
+      var a=parseFloat(prompt("New amount for "+it.name, it.amount));
+      if(isFinite(a)){ it.amount=a; render(); }
+    }
+  });
+
+  $("addIn").addEventListener("click", function(){ addItem("in"); });
+  $("addOut").addEventListener("click", function(){ addItem("out"); });
+
+  ["openBal","asOf","buffer"].forEach(function(id){
+    $(id).addEventListener("input", function(){
+      state.openingBalance=parseFloat($("openBal").value)||0;
+      state.asOf=$("asOf").value||state.asOf;
+      state.buffer=parseFloat($("buffer").value)||0;
+      $("cushion").value=state.buffer;
+      $("cushionV").textContent=money0(state.buffer);
+      render();
+    });
+  });
+
+  $("late").addEventListener("input", function(){
+    state.scenario.lateDays=+this.value; $("lateV").textContent=this.value; render();
+  });
+  $("drop").addEventListener("input", function(){
+    state.scenario.salesDrop=+this.value; $("dropV").textContent=this.value; render();
+  });
+  $("cushion").addEventListener("input", function(){
+    state.buffer=+this.value; $("buffer").value=this.value;
+    $("cushionV").textContent=money0(state.buffer); render();
+  });
+
+  $("expCsv").addEventListener("click", function(){
+    var f=last||forecast(state);
+    var rows=[["Week","Week start","Week end","Friday","In","Out","Net","Closing"]];
+    f.weeks.forEach(function(w){
+      rows.push([w.idx, iso(w.start), iso(w.end), iso(w.friday), w.inflow.toFixed(2), w.outflow.toFixed(2), w.net.toFixed(2), w.closing.toFixed(2)]);
+    });
+    download("cash-forecast.csv", rows.map(function(r){ return r.join(","); }).join("\r\n"), "text/csv");
+  });
+  $("expJson").addEventListener("click", function(){
+    download("cash-forecast-backup.json", JSON.stringify(state,null,2), "application/json");
+  });
+  $("impBtn").addEventListener("click", function(){ $("impFile").click(); });
+  $("impFile").addEventListener("change", function(){
+    var file=this.files && this.files[0]; if(!file) return;
+    var fr=new FileReader();
+    fr.onload=function(){
+      try{
+        var s=JSON.parse(fr.result);
+        if(!s || !Array.isArray(s.items)) throw new Error("not a forecast backup");
+        state=s; if(!state.scenario) state.scenario={lateDays:0,salesDrop:0};
+        syncInputs(); render();
+      }catch(err){ alert("That does not look like a forecast backup."); }
+    };
+    fr.readAsText(file);
+    this.value="";
+  });
+  $("resetBtn").addEventListener("click", function(){
+    state=demoState(); syncInputs(); render();
+  });
+
+  function download(name, text, mime){
+    var blob=new Blob([text], {type:mime});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  }
+
+  function syncInputs(){
+    $("openBal").value=state.openingBalance;
+    $("asOf").value=state.asOf;
+    $("buffer").value=state.buffer;
+    $("cushion").value=state.buffer;
+    $("cushionV").textContent=money0(state.buffer);
+    $("late").value=state.scenario.lateDays; $("lateV").textContent=state.scenario.lateDays;
+    $("drop").value=state.scenario.salesDrop; $("dropV").textContent=state.scenario.salesDrop;
+  }
+
+  // ---------- public API for testing and for the rig ----------
+  window.CFF={
+    get state(){ return state; },
+    set state(s){ state=s; syncInputs(); render(); },
+    forecast:function(s){ return forecast(s||state); },
+    occurrences:occurrences,
+    validDate:validDate,
+    render:render,
+    demoState:demoState,
+    setScenario:function(o){
+      if(o.lateDays!=null) state.scenario.lateDays=o.lateDays|0;
+      if(o.salesDrop!=null) state.scenario.salesDrop=+o.salesDrop;
+      if(o.buffer!=null) state.buffer=+o.buffer;
+      syncInputs(); render(); return last;
+    },
+    last:function(){ return last; }
+  };
+
+  syncInputs();
+  render();
+})();
+</script>
+</body>
+</html>
