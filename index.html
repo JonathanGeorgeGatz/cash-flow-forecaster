@@ -4,151 +4,288 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Cash-Flow Forecaster — 13-week rolling</title>
+<meta name="description" content="Free, offline 13-week rolling cash-flow forecast from the Build It With AI channel, Episode 3.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23123b55'/%3E%3Cpath d='M4 40c8-8 14-8 20 0s12 8 20 0 12-8 16-4v24H4z' fill='%235fb3d9'/%3E%3Cpath d='M28 14h8l3 18H25z' fill='%23e8483a'/%3E%3Crect x='24' y='30' width='16' height='4' rx='2' fill='%23f8f2e3'/%3E%3C/svg%3E">
+<!-- IDENTITY: "Tide Chart" — sea-chart beige, depth contours, condensed nautical caps, cash drawn as a tide curve with shoals and buoys. (11-27 identity rule) -->
 <style>
-  :root{
-    --ink:#0f1c2e; --ink2:#41566f; --line:#d9e2ec; --paper:#f4f7fb; --card:#ffffff;
-    --accent:#0d6b5f; --accent2:#12a08c; --warn:#b4531a; --bad:#b3261e; --good:#116b3c;
-    --chip:#eef4fa;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif}
-  header{background:var(--ink);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-  header h1{font-size:18px;margin:0;letter-spacing:.2px}
-  header .sub{color:#9fb3c8;font-size:12.5px}
-  .pill{background:#17324d;color:#9fe6d5;border:1px solid #235070;border-radius:999px;padding:3px 10px;font-size:11.5px;white-space:nowrap}
-  main{display:grid;grid-template-columns:352px 1fr;gap:16px;padding:16px;align-items:start}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
-  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--ink2);margin:0 0 10px}
-  label{display:block;font-size:12px;color:var(--ink2);margin:8px 0 3px}
-  input,select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff;color:var(--ink)}
-  input:focus,select:focus{outline:2px solid var(--accent2);outline-offset:0}
-  .row{display:flex;gap:8px}
-  .row>*{flex:1;min-width:0}
-  button{font:inherit;padding:7px 12px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
-  button.ghost{background:#fff;color:var(--accent);}
-  button.mini{padding:2px 7px;font-size:12px;border-color:var(--line);background:#fff;color:var(--ink2)}
-  button:hover{filter:brightness(1.06)}
-  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-bottom:14px}
-  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
-  .kpi .k{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--ink2)}
-  .kpi .v{font-size:19.5px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
-  .kpi .n{font-size:11.5px;color:var(--ink2);margin-top:1px}
-  .kpi.alert{border-color:#e6b4ae;background:#fff6f5}
-  .kpi.alert .v{color:var(--bad)}
-  .kpi.ok .v{color:var(--good)}
-  canvas{width:100%;height:270px;display:block}
-  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-  th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;font-size:12.6px;white-space:nowrap}
-  th:first-child,td:first-child{text-align:left}
-  thead th{color:var(--ink2);font-size:11px;text-transform:uppercase;letter-spacing:.6px;background:#f8fafc}
-  tr.danger td{background:#fff1ef}
-  tr.danger td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
-  tr.cushion td{background:#fffaf2}
-  .neg{color:var(--bad)}
-  .pos{color:var(--good)}
-  ul.items{list-style:none;margin:6px 0 0;padding:0;max-height:420px;overflow:auto}
-  ul.items li{display:flex;align-items:center;gap:6px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;margin-bottom:5px;background:#fcfdff}
-  ul.items li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  ul.items li .am{font-variant-numeric:tabular-nums;font-weight:600}
-  ul.items li .mt{font-size:11px;color:var(--ink2)}
-  .scen{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-  .scen .v{font-weight:700;color:var(--accent)}
-  .note{font-size:11.5px;color:var(--ink2);margin-top:8px}
-  .banner{border-radius:10px;padding:11px 14px;margin-bottom:14px;font-weight:600}
-  .banner.bad{background:#fdecea;border:1px solid #e6b4ae;color:#7d1d17}
-  .banner.good{background:#e9f6ef;border:1px solid #a9d9bf;color:#0e5330}
-  .foot{padding:6px 22px 26px;color:var(--ink2);font-size:12px}
-  @media(max-width:980px){main{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+:root{
+  --bg:#ece2cc; --paper:#f8f2e3; --paper-2:#f1e8d3; --ink:#10283a; --mute:#4b5d68; --dim:#7b8a90; --line:#d8cbaa; --line-2:#e6dcc3;
+  --sea:#1e5f8a; --sea-deep:#123b55; --sea-soft:#d6e6ee; --water:#9cc6dc; --brand-ink:#ffffff;
+  --buoy:#c0392b; --buoy-bg:#f6dfd8; --shoal:#9a5f10; --shoal-bg:#f4e3c4; --kelp:#2b7553; --kelp-bg:#dcebdf;
+  --contour:rgba(30,95,138,.10);
+  --r:6px; --shadow:0 1px 0 rgba(16,40,58,.06),0 10px 26px -16px rgba(16,40,58,.35);
+  --hd:"Avenir Next Condensed","DIN Condensed","DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif-condensed,"Helvetica Neue",Arial,sans-serif;
+  --f:"Avenir Next","Segoe UI","Helvetica Neue",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --m:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#061719; --paper:#0c2326; --paper-2:#112d31; --ink:#e3eee9; --mute:#9fb6b4; --dim:#6c8584; --line:#1f3e42; --line-2:#173337;
+  --sea:#5fb3d9; --sea-deep:#03262d; --sea-soft:#0f3a44; --water:#1d5f73; --brand-ink:#03202a;
+  --buoy:#ff6b5b; --buoy-bg:#3a1714; --shoal:#e9a54a; --shoal-bg:#33240c; --kelp:#5fcf98; --kelp-bg:#0f2e22;
+  --contour:rgba(95,179,217,.08);
+  --shadow:0 1px 0 rgba(0,0,0,.3),0 12px 30px -16px rgba(0,0,0,.7);}}
+:root[data-theme=dark]{
+  --bg:#061719; --paper:#0c2326; --paper-2:#112d31; --ink:#e3eee9; --mute:#9fb6b4; --dim:#6c8584; --line:#1f3e42; --line-2:#173337;
+  --sea:#5fb3d9; --sea-deep:#03262d; --sea-soft:#0f3a44; --water:#1d5f73; --brand-ink:#03202a;
+  --buoy:#ff6b5b; --buoy-bg:#3a1714; --shoal:#e9a54a; --shoal-bg:#33240c; --kelp:#5fcf98; --kelp-bg:#0f2e22;
+  --contour:rgba(95,179,217,.08);
+  --shadow:0 1px 0 rgba(0,0,0,.3),0 12px 30px -16px rgba(0,0,0,.7);}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:15px/1.5 var(--f);-webkit-font-smoothing:antialiased;background:var(--bg)}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+@media(min-width:760px){.wrap{padding:0 28px}}
+/* depth contours: wavy chart lines, not graph paper */
+.contours{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='60' viewBox='0 0 240 60'%3E%3Cpath d='M0 30c30-18 60-18 90 0s60 18 90 0 45-14 60-6' fill='none' stroke='%231e5f8a' stroke-opacity='.09' stroke-width='1.2'/%3E%3Cpath d='M0 52c30-14 60-14 90 0s60 14 90 0 45-10 60-4' fill='none' stroke='%231e5f8a' stroke-opacity='.06' stroke-width='1'/%3E%3C/svg%3E");background-size:240px 60px}
+/* brand bar */
+.bar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--sea-deep) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f3ead6;border-bottom:3px solid var(--buoy)}
+.bar .wrap{display:flex;align-items:center;gap:12px;height:54px}
+.mark{display:flex;align-items:center;gap:10px;font:700 15px var(--hd);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.mark svg{flex:none}
+.sp{flex:1}
+.pill{font:600 11.5px var(--f);color:#cfe6f2;border:1px solid rgba(207,230,242,.3);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.bar a{color:#cfe6f2;text-decoration:none;font:600 13.5px var(--f);white-space:nowrap}
+.bar a:hover{color:#fff}
+.tbtn{appearance:none;border:1px solid rgba(207,230,242,.35);background:transparent;color:#f3ead6;border-radius:var(--r);padding:5px 10px;font:700 13px var(--f);cursor:pointer}
+@media(max-width:720px){.hide-s{display:none}}
+/* hero */
+.hero{display:grid;gap:24px;padding:34px 0 26px;align-items:center}
+@media(min-width:920px){.hero{grid-template-columns:1.25fr 1fr}}
+.eyebrow{font:700 12.5px var(--hd);letter-spacing:.18em;text-transform:uppercase;color:var(--sea)}
+h1{font:800 clamp(34px,5.4vw,58px)/1 var(--hd);letter-spacing:.01em;text-transform:uppercase;margin:10px 0 14px}
+h1 em{font-style:normal;color:var(--sea)}
+.sub{color:var(--mute);font-size:16.5px;max-width:58ch;margin:0}
+.facts{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font:600 12.5px var(--f);color:var(--mute)}
+.facts span:before{content:"⚓ ";color:var(--sea)}
+/* tide table card */
+.tidetable{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);position:relative;overflow:hidden}
+.tidetable .th{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--sea-deep);color:#f3ead6;font:700 12px var(--hd);letter-spacing:.16em;text-transform:uppercase}
+.tidetable .th b{font-weight:700;color:#9fd3ec}
+.tidetable dl{margin:0;padding:6px 16px 12px}
+.tidetable .r{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.tidetable .r:last-child{border-bottom:0}
+.tidetable dt{font:700 11.5px var(--hd);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.tidetable dd{margin:0;font:700 19px var(--f);font-variant-numeric:tabular-nums;text-align:right}
+.tidetable .w{grid-column:1/-1;font-size:12.5px;color:var(--mute)}
+.tidetable .r.bad dd{color:var(--buoy)} .tidetable .r.warn dd{color:var(--shoal)} .tidetable .r.ok dd{color:var(--kelp)}
+.compass{position:absolute;right:-26px;bottom:-26px;opacity:.12;pointer-events:none}
+/* cards */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.card h2,.sec h2{font:800 15px var(--hd);letter-spacing:.14em;text-transform:uppercase;margin:0}
+.deck{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.deck{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}}
+.panel{padding:16px 18px}
+.panel .hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.panel .hd span{font:600 12px var(--f);color:var(--dim)}
+.fields{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:560px){.fields{grid-template-columns:minmax(0,1fr)}}
+label.f{display:flex;flex-direction:column;gap:3px;font:700 11px var(--hd);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+input,select{font:600 14.5px var(--f);color:var(--ink);background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;width:100%;min-width:0}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--sea);outline-offset:1px}
+input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--sea);height:28px}
+.note{font-size:12.5px;color:var(--mute);margin-top:8px}
+.scen{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.scen{grid-template-columns:minmax(0,1fr)}}
+.scen label{font:700 11px var(--hd);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:block}
+.scen .v{font:800 20px var(--f);color:var(--sea);letter-spacing:0;text-transform:none;display:block;margin-top:2px;font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 2px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:var(--r);padding:10px 14px;font:700 13px var(--hd);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;min-height:40px}
+.btn:hover{border-color:var(--sea)}
+.btn.primary{background:var(--sea);border-color:var(--sea);color:var(--brand-ink);box-shadow:0 8px 18px -10px var(--sea)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:6px 10px;min-height:32px;font-size:11.5px}
+.sample{font-size:12.5px;color:var(--dim)}
+.msg{display:none;margin-top:10px;padding:9px 12px;border-radius:var(--r);background:var(--buoy-bg);color:var(--buoy);font-weight:600;font-size:13.5px}
+.msg.show{display:block}
+/* results */
+.sec{display:flex;align-items:baseline;gap:10px;margin:30px 0 10px}
+.sec .n{font:600 12.5px var(--f);color:var(--dim)}
+.sec .why{margin-left:auto;font-size:12.5px;color:var(--mute);text-align:right}
+@media(max-width:640px){.sec{flex-wrap:wrap}.sec .why{margin-left:0;text-align:left;width:100%}}
+#banner{margin-top:26px}
+#banner .banner{display:flex;gap:12px;align-items:flex-start;border-radius:var(--r);padding:14px 16px;margin-bottom:12px;border:1px solid;font-weight:650;font-size:15.5px}
+#banner .banner:before{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 15px var(--f);color:#fff}
+#banner .banner.bad{background:var(--buoy-bg);border-color:color-mix(in srgb,var(--buoy) 40%,transparent);color:var(--ink)}
+#banner .banner.bad:before{content:"!";background:var(--buoy)}
+#banner .banner.good{background:var(--kelp-bg);border-color:color-mix(in srgb,var(--kelp) 40%,transparent);color:var(--ink)}
+#banner .banner.good:before{content:"✓";background:var(--kelp)}
+.kpis{display:grid;gap:0;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+@media(min-width:980px){.kpis{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.kpi{padding:14px 14px 12px;border-right:1px solid var(--line-2);border-bottom:1px solid var(--line-2);min-width:0}
+.kpi .k{font:700 11px var(--hd);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.kpi .v{font:800 clamp(19px,2.2vw,24px) var(--f);margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .n{font-size:12px;color:var(--mute);margin-top:1px}
+.kpi.alert{background:var(--buoy-bg)} .kpi.alert .v{color:var(--buoy)}
+.kpi.ok .v{color:var(--kelp)}
+/* tide chart */
+.tide{padding:10px 12px 8px;overflow:hidden}
+.tide svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:4px 8px 6px;font-size:12.5px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+/* table */
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line-2);text-align:right;font-size:14px;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font:700 11px var(--hd);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);background:var(--paper-2)}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--sea-soft)}
+tr.danger td{background:var(--buoy-bg)}
+tr.danger td:first-child{box-shadow:inset 4px 0 0 var(--buoy)}
+tr.cushion td{background:var(--shoal-bg)}
+tr.cushion td:first-child{box-shadow:inset 4px 0 0 var(--shoal)}
+.neg{color:var(--buoy)} .pos{color:var(--kelp)}
+/* manifest (items) */
+.manifest{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.manifest{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+ul.items{list-style:none;margin:0;padding:0 6px 6px}
+ul.items li{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px dashed var(--line)}
+ul.items li:last-child{border-bottom:0}
+ul.items li .dot{flex:none;width:10px;height:10px;border-radius:50%}
+ul.items.in li .dot{background:var(--kelp)} ul.items.out li .dot{background:var(--buoy)}
+ul.items li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+ul.items li .mt{font-size:12px;color:var(--mute);font-weight:500}
+ul.items li .am{font-variant-numeric:tabular-nums;font-weight:750}
+button.mini{appearance:none;border:1px solid var(--line);background:var(--paper-2);color:var(--mute);border-radius:var(--r);padding:4px 9px;font:700 12px var(--f);cursor:pointer;min-height:30px}
+button.mini:hover{border-color:var(--sea);color:var(--ink)}
+.editor{display:none;padding:12px 16px 14px;border-top:1px solid var(--line);background:var(--paper-2)}
+.editor.show{display:block}
+.editor .grid{display:grid;gap:8px;grid-template-columns:2fr 1fr 1fr 1fr 1fr}
+@media(max-width:700px){.editor .grid{grid-template-columns:1fr 1fr}}
+.editor .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.addbtn{margin:4px 16px 14px;width:calc(100% - 32px)}
+/* self-audit + file */
+.split{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#selfaudit ul{list-style:none;margin:0;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px}
+#selfaudit li{font:700 12px var(--f);padding:5px 10px;border-radius:999px}
+#selfaudit li.ok{background:var(--kelp-bg);color:var(--kelp)} #selfaudit li.up{background:var(--buoy-bg);color:var(--buoy)}
+.drop{position:relative;display:flex;gap:12px;align-items:center;margin:0 16px 14px;padding:14px;border:1.5px dashed var(--sea);border-radius:var(--r);background:var(--sea-soft);cursor:pointer}
+.drop.over{border-style:solid}
+.drop strong{display:block;font-size:14px}
+.drop span.h{font-size:12.5px;color:var(--mute)}
+.drop .ico{flex:none;width:38px;height:38px;border-radius:50%;background:var(--sea);color:var(--brand-ink);display:grid;place-items:center;font:800 16px var(--f)}
+footer{color:var(--dim);font-size:13px;padding:30px 0 50px;margin-top:38px;border-top:2px solid var(--ink);display:grid;gap:6px}
+footer a{color:var(--mute)}
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.bar,.deck,.manifest .addbtn,.editor,.filecard,footer a,.tbtn,button.mini{display:none!important} body{background:#fff;color:#000} .card,.kpis,.tidetable{box-shadow:none} .contours{background:none}}
 </style>
 </head>
-<body>
-<header>
-  <h1>The Cash-Flow Forecaster</h1>
-  <span class="sub">13-week rolling · Monday to Sunday · labelled by Friday</span>
-  <span class="pill" id="offlinePill">Runs offline · 0 uploads</span>
-  <span class="pill" id="savePill">Saved in this browser</span>
-</header>
+<body class="contours">
+<header class="bar"><div class="wrap">
+  <span class="mark"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><path d="M2 40c8-8 14-8 20 0s12 8 20 0 12-8 20-2" fill="none" stroke="#5fb3d9" stroke-width="5" stroke-linecap="round"/><path d="M27 10h10l3 20H24z" fill="#e8483a"/><rect x="22" y="28" width="20" height="5" rx="2.5" fill="#f3ead6"/></svg>The Cash-Flow Forecaster</span>
+  <span class="pill hide-s" id="offlinePill">● Runs offline · 0 uploads</span>
+  <span class="pill hide-s" id="savePill">Saved in this browser</span>
+  <span class="sp"></span>
+  <a class="hide-s" href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">More free tools</a>
+  <button class="tbtn" id="theme" aria-label="Toggle dark mode">◐</button>
+</div></header>
 
-<main>
-  <div>
-    <div class="card">
-      <h2>Starting point</h2>
-      <label for="openBal">Bank balance today</label>
-      <input id="openBal" type="number" step="0.01" value="18450">
-      <label for="asOf">As of</label>
-      <input id="asOf" type="date" value="2026-09-14">
-      <label for="buffer">Cash cushion (warn below)</label>
-      <input id="buffer" type="number" step="0.01" value="6000">
-      <div class="note">Week 1 is the Monday-to-Sunday week containing this date.</div>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Build It With AI · Episode 3 · free tool</div>
+      <h1>Read the tide <em>before the cash goes out.</em></h1>
+      <p class="sub">A 13-week rolling cash forecast. Type in what's in the bank, what's coming in and what's going out — the chart shows the first Friday the water gets too shallow, and the what-ifs show what late customers cost you. Nothing leaves this browser.</p>
+      <div class="facts"><span>13 weeks, Monday to Sunday</span><span>labelled by Friday</span><span>money in × confidence</span><span>money out in full</span></div>
     </div>
+    <aside class="tidetable" aria-label="Tide table">
+      <div class="th"><span>Tide table · next 13 weeks</span><b id="tt_asof">—</b></div>
+      <dl>
+        <div class="r" id="tt_r_low"><dt>Low water</dt><dd id="tt_low">—</dd><div class="w" id="tt_loww">—</div></div>
+        <div class="r" id="tt_r_cush"><dt>First under the cushion</dt><dd id="tt_cush">—</dd><div class="w" id="tt_cushw">—</div></div>
+        <div class="r" id="tt_r_dng"><dt>Runs aground (below $0)</dt><dd id="tt_dng">—</dd><div class="w" id="tt_dngw">—</div></div>
+        <div class="r" id="tt_r_end"><dt>Week 13 closes at</dt><dd id="tt_end">—</dd><div class="w" id="tt_endw">—</div></div>
+      </dl>
+      <svg class="compass" width="150" height="150" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="none" stroke="currentColor" stroke-width="1.5"/><circle r="34" fill="none" stroke="currentColor" stroke-width="1"/><path d="M0-48L6 0 0 48-6 0z" fill="currentColor"/><path d="M-48 0L0-6 48 0 0 6z" fill="currentColor" opacity=".6"/></svg>
+    </aside>
+  </section>
 
-    <div class="card" style="margin-top:14px">
-      <h2>Money coming in</h2>
-      <ul class="items" id="inList"></ul>
-      <button class="ghost" id="addIn" style="width:100%;margin-top:6px">+ Add money in</button>
-    </div>
-
-    <div class="card" style="margin-top:14px">
-      <h2>Money going out</h2>
-      <ul class="items" id="outList"></ul>
-      <button class="ghost" id="addOut" style="width:100%;margin-top:6px">+ Add money out</button>
-    </div>
-
-    <div class="card" style="margin-top:14px">
-      <h2>Your file</h2>
-      <div class="row">
-        <button class="ghost" id="expCsv">Export CSV</button>
-        <button class="ghost" id="expJson">Backup</button>
+  <div class="deck">
+    <div class="card panel">
+      <div class="hd"><h2>Starting point</h2><span>Week 1 is the Monday-to-Sunday week containing “As of”.</span></div>
+      <div class="fields">
+        <label class="f" for="openBal">Bank balance today<input id="openBal" type="number" step="0.01" value="18450"></label>
+        <label class="f" for="asOf">As of<input id="asOf" type="date" value="2026-09-14"></label>
+        <label class="f" for="buffer">Cash cushion (warn below)<input id="buffer" type="number" step="0.01" value="6000"></label>
       </div>
-      <div class="row" style="margin-top:8px">
-        <button class="ghost" id="impBtn">Restore</button>
-        <button class="ghost" id="resetBtn">Reset demo</button>
+      <div class="actions">
+        <button class="btn primary" id="resetBtn">Try the sample business</button>
+        <span class="sample">Halloway Mechanical · 6-person HVAC &amp; plumbing · fictional</span>
       </div>
-      <input id="impFile" type="file" accept=".json,application/json" style="display:none">
-      <div class="note">Nothing leaves this computer. The file is yours.</div>
     </div>
-  </div>
-
-  <div>
-    <div id="banner"></div>
-    <div class="kpis" id="kpis"></div>
-
-    <div class="card">
-      <h2>Closing balance, week by week</h2>
-      <canvas id="chart" width="1100" height="270"></canvas>
-    </div>
-
-    <div class="card" style="margin-top:14px">
-      <h2>What if</h2>
+    <div class="card panel">
+      <div class="hd"><h2>What if</h2><span>Drag — the tide redraws.</span></div>
       <div class="scen">
-        <div>
-          <label for="late">Customers pay <span class="v" id="lateV">0</span> days late</label>
-          <input id="late" type="range" min="0" max="45" step="1" value="0">
-        </div>
-        <div>
-          <label for="drop">Sales come in <span class="v" id="dropV">0</span>% under</label>
-          <input id="drop" type="range" min="0" max="40" step="1" value="0">
-        </div>
-        <div>
-          <label for="cushion">Cushion <span class="v" id="cushionV">$6,000</span></label>
-          <input id="cushion" type="range" min="0" max="25000" step="500" value="6000">
-        </div>
+        <div><label for="late">Customers pay <span class="v"><span id="lateV">0</span> days late</span></label><input id="late" type="range" min="0" max="45" step="1" value="0"></div>
+        <div><label for="drop">Sales come in <span class="v"><span id="dropV">0</span>% under</span></label><input id="drop" type="range" min="0" max="40" step="1" value="0"></div>
+        <div><label for="cushion">Cushion <span class="v" id="cushionV">$6,000</span></label><input id="cushion" type="range" min="0" max="25000" step="500" value="6000"></div>
       </div>
       <div class="note">Late days shift every inflow&#39;s date. Money pushed past week 13 leaves the forecast — it is not cash you have in the next 13 weeks.</div>
     </div>
+  </div>
 
-    <div class="card" style="margin-top:14px">
-      <h2>The 13 weeks</h2>
-      <div style="overflow-x:auto">
-        <table id="tbl">
-          <thead><tr><th>Week</th><th>In</th><th>Out</th><th>Net</th><th>Closing</th></tr></thead>
-          <tbody></tbody>
-        </table>
+  <div id="results">
+    <div id="banner" role="status"></div>
+    <div class="kpis fade" id="kpis"></div>
+
+    <div class="sec"><h2>The tide, week by week</h2><span class="n">closing balance</span><span class="why">shaded water below your cushion is the shoal; below $0 you run aground</span></div>
+    <div class="card tide fade">
+      <svg id="chart" viewBox="0 0 1100 350" role="img" aria-label="Closing balance week by week"></svg>
+      <div class="legend"><span><i style="background:var(--water)"></i>closing balance (the tide)</span><span><i style="background:var(--shoal-bg);border:1px dashed var(--shoal)"></i>shoal — under your cushion</span><span><i style="background:var(--buoy-bg);border:1px dashed var(--buoy)"></i>aground — below $0</span><span><i style="background:var(--buoy);border-radius:50%"></i>big payment out</span><span><i style="background:var(--kelp);border-radius:50%"></i>big payment in</span></div>
+    </div>
+
+    <div class="sec"><h2>The 13 weeks</h2><span class="n">tide tables</span></div>
+    <div class="card tbl fade">
+      <table id="tbl">
+        <thead><tr><th>Week</th><th>In</th><th>Out</th><th>Net</th><th>Closing</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="split">
+      <div><div class="sec"><h2>Self-audit</h2><span class="n">every redraw</span></div><div class="card" id="selfaudit"></div></div>
+      <div class="filecard"><div class="sec"><h2>Your file</h2><span class="n">nothing leaves this computer</span></div>
+        <div class="card" style="padding-top:14px">
+          <label class="drop" id="dropZone"><input id="impFile" type="file" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%">
+            <span class="ico" aria-hidden="true">⇩</span><span><strong>Restore a backup</strong><span class="h">Drop your cash-forecast-backup.json here, or click to choose.</span></span></label>
+          <div class="actions" style="margin:0 16px 14px">
+            <button class="btn" id="expCsv">Export CSV</button>
+            <button class="btn" id="expJson">Backup</button>
+            <button class="btn" id="impBtn">Restore</button>
+            <button class="btn" id="printBtn">Print / PDF</button>
+          </div>
+          <div class="msg" id="fileMsg" role="alert" style="margin:0 16px 14px"></div>
+        </div>
       </div>
     </div>
   </div>
+
+  <div class="sec"><h2>The manifest</h2><span class="n">what moves the tide</span><span class="why">“edit” changes a row · “x” deletes it · “+ Add” for a new one</span></div>
+  <div class="manifest">
+    <div class="card">
+      <div class="panel" style="padding-bottom:6px"><div class="hd" style="margin:0"><h2>Money coming in</h2><span>counted at amount × confidence</span></div></div>
+      <ul class="items in" id="inList"></ul>
+      <div class="editor" id="ed_in"></div>
+      <button class="btn addbtn" id="addIn">+ Add money in</button>
+    </div>
+    <div class="card">
+      <div class="panel" style="padding-bottom:6px"><div class="hd" style="margin:0"><h2>Money going out</h2><span>always counted in full</span></div></div>
+      <ul class="items out" id="outList"></ul>
+      <div class="editor" id="ed_out"></div>
+      <button class="btn addbtn" id="addOut">+ Add money out</button>
+    </div>
+  </div>
+
+  <footer>
+    <div>It doesn't connect to your bank: the forecast is exactly as good as what you type in. Open it every Friday. Sample data (Halloway Mechanical) is fictional. Not financial advice.</div>
+    <div>Built with AI, tested with the network blocked — a second, independent Python implementation ships in the kit.</div>
+    <div>Made on <a href="https://www.youtube.com/@jonathangatz" target="_blank" rel="noopener">Build It With AI</a> · <a href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">all the free tools</a></div>
+  </footer>
 </main>
-<div class="foot">Sample data is fictional. Built with AI, tested with the network blocked.</div>
 
 <script>
 (function(){
@@ -347,14 +484,15 @@
     try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
   }
 
-  // ---------- rendering ----------
+  // ---------- rendering (Tide Chart identity) ----------
   var $=function(id){ return document.getElementById(id); };
   var last=null;
+  var SVGNS="http://www.w3.org/2000/svg";
 
   function render(){
     var f=forecast(state);
     last=f;
-    renderBanner(f); renderKpis(f); renderChart(f); renderTable(f); renderItems();
+    renderBanner(f); renderKpis(f); renderTideTable(f); renderChart(f); renderTable(f); renderItems(); renderAudit(f);
     save();
   }
 
@@ -399,6 +537,15 @@
     }).join("");
   }
 
+  function renderTideTable(f){
+    $("tt_asof").textContent="from "+shortDate(f.windowStart);
+    function row(id,cls,val,w){ $("tt_r_"+id).className="r "+cls; $("tt_"+id).textContent=val; $("tt_"+id+"w").textContent=w; }
+    row("low", f.lowest.closing<0?"bad":(f.lowest.closing<f.cushionAmt?"warn":"ok"), money0(f.lowest.closing), f.lowest.label);
+    row("cush", f.cushion?"warn":"ok", f.cushion?f.cushion.label:"none", f.cushion?("closes at "+money0(f.cushion.closing)+" — cushion "+money0(f.cushionAmt)):("stays above "+money0(f.cushionAmt)));
+    row("dng", f.danger?"bad":"ok", f.danger?f.danger.label:"never", f.danger?("closes at "+money0(f.danger.closing)):"stays positive all 13 weeks");
+    row("end", f.ending<0?"bad":(f.ending<f.cushionAmt?"warn":""), money0(f.ending), (f.netChange<0?"down ":"up ")+money0(Math.abs(f.netChange))+" over the quarter"+(f.pushedOut>0?(" · "+money0(f.pushedOut)+" pushed out"):""));
+  }
+
   function renderTable(f){
     var tb=$("tbl").querySelector("tbody");
     tb.innerHTML = f.weeks.map(function(w){
@@ -419,11 +566,11 @@
       var rows=state.items.filter(function(it){ return it.dir===dir; });
       ul.innerHTML = rows.map(function(it){
         var meta=kindLabel(it.kind)+" · "+shortDate(ymd(it.date))+(dir==="in"?(" · "+(it.confidence==null?100:it.confidence)+"%"):"");
-        return "<li data-id=\""+esc(it.id)+"\"><span class=\"nm\">"+esc(it.name)+
+        return "<li data-id=\""+esc(it.id)+"\"><span class=\"dot\" aria-hidden=\"true\"></span><span class=\"nm\">"+esc(it.name)+
                "<br><span class=\"mt\">"+esc(meta)+"</span></span>"+
                "<span class=\"am\">"+money0(it.amount)+"</span>"+
-               "<button class=\"mini edit\" data-id=\""+esc(it.id)+"\">edit</button>"+
-               "<button class=\"mini del\" data-id=\""+esc(it.id)+"\">x</button></li>";
+               "<button class=\"mini edit\" data-id=\""+esc(it.id)+"\" aria-label=\"Edit "+esc(it.name)+"\">edit</button>"+
+               "<button class=\"mini del\" data-id=\""+esc(it.id)+"\" aria-label=\"Delete "+esc(it.name)+"\">x</button></li>";
       }).join("") || "<li><span class=\"nm mt\">Nothing here yet.</span></li>";
     });
   }
@@ -431,82 +578,183 @@
     return {once:"one-off", weekly:"weekly", biweekly:"every 2 weeks", monthly:"monthly", quarterly:"quarterly"}[k]||k;
   }
 
+  // self-audit: re-adds the engine's own output a second way (no new maths)
+  function renderAudit(f){
+    var carry=true, prev=f.opening, mondays=true, i;
+    for(i=0;i<f.weeks.length;i++){
+      var w=f.weeks[i];
+      if(Math.abs(round2(prev+w.net)-w.closing)>0.005) carry=false;
+      prev=w.closing;
+      if(w.start.getDay()!==1 || w.end.getDay()!==0) mondays=false;
+    }
+    var checks=[
+      {ok:Math.abs(round2(f.opening+f.totalIn-f.totalOut)-f.ending)<=0.01, t:"today + in − out = week 13 close"},
+      {ok:carry, t:"every week opens where the last closed"},
+      {ok:f.weeks.length===13 && mondays, t:"13 weeks, Monday to Sunday"},
+      {ok:!(f.invalid && f.invalid.length), t:(f.invalid && f.invalid.length)?(f.invalid.length+" row(s) with a date that isn't real"):"every date is a real date"}
+    ];
+    $("selfaudit").innerHTML="<ul>"+checks.map(function(c){ return "<li class=\""+(c.ok?"ok":"up")+"\">"+(c.ok?"&#10003; ":"&#10007; ")+esc(c.t)+"</li>"; }).join("")+"</ul>";
+  }
+
+  // ---------- the tide chart (SVG) ----------
+  function cssv(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function el(tag, attrs, text){
+    var e=document.createElementNS(SVGNS, tag);
+    for(var k in attrs){ if(attrs.hasOwnProperty(k)) e.setAttribute(k, attrs[k]); }
+    if(text!=null) e.textContent=text;
+    return e;
+  }
   function renderChart(f){
-    var c=$("chart"), ctx=c.getContext("2d");
-    var W=c.width, H=c.height, padL=64, padR=16, padT=16, padB=34;
-    ctx.clearRect(0,0,W,H);
-    var vals=f.weeks.map(function(w){ return w.closing; }).concat([0, f.opening]);
+    var svg=$("chart");
+    while(svg.firstChild) svg.removeChild(svg.firstChild);
+    var cw=(svg.parentNode && svg.parentNode.clientWidth) ? svg.parentNode.clientWidth-24 : 1100;
+    var W=Math.max(320, Math.min(1100, Math.round(cw))), narrow=W<700;
+    var H=narrow?300:350, padL=narrow?60:78, padR=narrow?12:20, padT=26, padB=narrow?66:80;
+    svg.setAttribute("viewBox","0 0 "+W+" "+H);
+    var C={sea:cssv("--sea"), water:cssv("--water"), ink:cssv("--ink"), dim:cssv("--dim"), line:cssv("--line"), buoy:cssv("--buoy"),
+           buoyBg:cssv("--buoy-bg"), shoal:cssv("--shoal"), shoalBg:cssv("--shoal-bg"), kelp:cssv("--kelp"), paper:cssv("--paper")};
+    var vals=f.weeks.map(function(w){ return w.closing; }).concat([0, f.opening, f.cushionAmt]);
     var mx=Math.max.apply(null, vals), mn=Math.min.apply(null, vals);
     if(mx===mn){ mx=mx+1000; mn=mn-1000; }
     var pad=(mx-mn)*0.12; mx+=pad; mn-=pad;
-    var plotW=W-padL-padR, plotH=H-padT-padB;
-    function X(i){ return padL + plotW*(i+0.5)/13; }
+    var plotW=W-padL-padR, plotH=H-padT-padB, bottom=padT+plotH;
+    function X(i){ return padL + plotW*(i+1)/13.5; }        // i = -1 is "today"
     function Y(v){ return padT + plotH*(mx-v)/(mx-mn); }
+    var defs=el("defs",{});
+    var g=el("linearGradient",{id:"tideFill",x1:"0",y1:"0",x2:"0",y2:"1"});
+    g.appendChild(el("stop",{offset:"0","stop-color":C.water,"stop-opacity":"0.95"}));
+    g.appendChild(el("stop",{offset:"1","stop-color":C.sea,"stop-opacity":"0.35"}));
+    defs.appendChild(g);
+    var hatch=el("pattern",{id:"aground",width:"10",height:"10",patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"});
+    hatch.appendChild(el("rect",{width:"10",height:"10",fill:C.buoyBg}));
+    hatch.appendChild(el("line",{x1:"0",y1:"0",x2:"0",y2:"10",stroke:C.buoy,"stroke-opacity":"0.35","stroke-width":"3"}));
+    defs.appendChild(hatch);
+    svg.appendChild(defs);
 
-    // gridlines
-    ctx.strokeStyle="#e6edf5"; ctx.lineWidth=1; ctx.fillStyle="#6b7f96"; ctx.font="11px Segoe UI, sans-serif";
-    for(var g=0; g<=4; g++){
-      var v=mn+(mx-mn)*g/4, y=Y(v);
-      ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
-      ctx.textAlign="right"; ctx.fillText(money0(v), padL-8, y+4);
+    // zones: shoal (0..cushion) and aground (<0)
+    var y0=Y(0), yc=Y(f.cushionAmt);
+    if(f.cushionAmt>0 && yc<bottom){
+      var top=Math.max(padT, yc), bot=Math.min(bottom, Math.max(padT,y0));
+      if(bot>top) svg.appendChild(el("rect",{x:padL,y:top,width:plotW,height:bot-top,fill:C.shoalBg,opacity:"0.85"}));
+      if(yc>padT) svg.appendChild(el("line",{x1:padL,y1:yc,x2:W-padR,y2:yc,stroke:C.shoal,"stroke-dasharray":"6 5","stroke-width":"1.5"}));
+      if(yc>padT+8) svg.appendChild(el("text",{x:W-padR-4,y:yc-6,"text-anchor":"end","font-size":"12","font-weight":"700",fill:C.shoal,"font-family":"var(--hd)","letter-spacing":"1.5"},(narrow?"":"CUSHION ")+money0(f.cushionAmt)));
     }
-    // danger band
-    if(f.danger){
-      var dx=X(f.danger.idx-1), bw=plotW/13;
-      ctx.fillStyle="rgba(179,38,30,0.09)";
-      ctx.fillRect(dx-bw/2, padT, bw, plotH);
-    }
-    // zero line
-    if(mn<0 && mx>0){
-      var zy=Y(0);
-      ctx.strokeStyle="#b3261e"; ctx.setLineDash([5,4]); ctx.beginPath();
-      ctx.moveTo(padL,zy); ctx.lineTo(W-padR,zy); ctx.stroke(); ctx.setLineDash([]);
-    }
-    // net bars
-    var bw2=Math.max(6, plotW/13*0.44);
-    f.weeks.forEach(function(w,i){
-      var y0=Y(0)>padT+plotH?padT+plotH:Y(0);
-      var base=(mn<0&&mx>0)?Y(0):padT+plotH;
-      var yv=Y(w.net+0); // net drawn against the same scale for shape only
-      ctx.fillStyle = w.net<0 ? "rgba(179,38,30,0.30)" : "rgba(18,160,140,0.30)";
-      var top=Math.min(base, Y(w.net)), h=Math.abs(base-Y(w.net));
-      ctx.fillRect(X(i)-bw2/2, top, bw2, h);
-    });
-    // closing balance line
-    ctx.strokeStyle="#0d6b5f"; ctx.lineWidth=2.4; ctx.beginPath();
-    f.weeks.forEach(function(w,i){ var x=X(i), y=Y(w.closing); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
-    ctx.stroke();
-    f.weeks.forEach(function(w,i){
-      ctx.beginPath(); ctx.arc(X(i), Y(w.closing), 3.6, 0, Math.PI*2);
-      ctx.fillStyle = w.closing<0 ? "#b3261e" : "#0d6b5f"; ctx.fill();
-    });
-    // x labels
-    ctx.fillStyle="#6b7f96"; ctx.textAlign="center";
-    f.weeks.forEach(function(w,i){
-      if(i%2===0 || (f.danger&&w.idx===f.danger.idx)){
-        ctx.fillStyle=(f.danger&&w.idx===f.danger.idx)?"#b3261e":"#6b7f96";
-        ctx.fillText(w.label, X(i), H-14);
+    if(y0<bottom){
+      var ty=Math.max(padT,y0);
+      svg.appendChild(el("rect",{x:padL,y:ty,width:plotW,height:bottom-ty,fill:"url(#aground)"}));
+      if(y0>padT){
+        svg.appendChild(el("line",{x1:padL,y1:y0,x2:W-padR,y2:y0,stroke:C.buoy,"stroke-width":"1.6"}));
+        svg.appendChild(el("text",{x:narrow?padL+4:W-padR-4,y:y0+15,"text-anchor":narrow?"start":"end","font-size":"12","font-weight":"700",fill:C.buoy,"letter-spacing":"1.5"},narrow?"$0":"$0 — AGROUND BELOW"));
       }
+    }
+    // depth gridlines + labels
+    for(var gi=0; gi<=4; gi++){
+      var v=mn+(mx-mn)*gi/4, yy=Y(v);
+      svg.appendChild(el("line",{x1:padL,y1:yy,x2:W-padR,y2:yy,stroke:C.line,"stroke-width":"1","stroke-dasharray":"2 6"}));
+      svg.appendChild(el("text",{x:padL-10,y:yy+4,"text-anchor":"end","font-size":"12",fill:C.dim},money0(v)));
+    }
+    // the tide: today + 13 closings, smooth curve (Catmull-Rom -> Bezier)
+    var pts=[[X(-1),Y(f.opening)]].concat(f.weeks.map(function(w,i){ return [X(i),Y(w.closing)]; }));
+    function curve(p){
+      // monotone cubic (Fritsch–Carlson): smooth, never overshoots a week's real closing
+      var n=p.length, dx=[], dy=[], m=[], t=[], i;
+      for(i=0;i<n-1;i++){ dx[i]=p[i+1][0]-p[i][0]; dy[i]=p[i+1][1]-p[i][1]; m[i]=dy[i]/dx[i]; }
+      t[0]=m[0]; t[n-1]=m[n-2];
+      for(i=1;i<n-1;i++){ t[i]=(m[i-1]*m[i]<=0)?0:(m[i-1]+m[i])/2; }
+      for(i=0;i<n-1;i++){
+        if(m[i]===0){ t[i]=0; t[i+1]=0; continue; }
+        var a=t[i]/m[i], b=t[i+1]/m[i], h=a*a+b*b;
+        if(h>9){ var k=3/Math.sqrt(h); t[i]=k*a*m[i]; t[i+1]=k*b*m[i]; }
+      }
+      var d="M"+p[0][0].toFixed(1)+" "+p[0][1].toFixed(1);
+      for(i=0;i<n-1;i++){
+        var h3=dx[i]/3;
+        d+=" C"+(p[i][0]+h3).toFixed(1)+" "+(p[i][1]+t[i]*h3).toFixed(1)+" "+(p[i+1][0]-h3).toFixed(1)+" "+(p[i+1][1]-t[i+1]*h3).toFixed(1)+" "+p[i+1][0].toFixed(1)+" "+p[i+1][1].toFixed(1);
+      }
+      return d;
+    }
+    var line=curve(pts);
+    svg.appendChild(el("path",{d:line+" L"+pts[pts.length-1][0].toFixed(1)+" "+bottom+" L"+pts[0][0].toFixed(1)+" "+bottom+" Z",fill:"url(#tideFill)",opacity:"0.55"}));
+    svg.appendChild(el("path",{d:line,fill:"none",stroke:C.sea,"stroke-width":"3","stroke-linejoin":"round"}));
+    // markers + week labels
+    svg.appendChild(el("circle",{cx:pts[0][0],cy:pts[0][1],r:"5",fill:C.paper,stroke:C.sea,"stroke-width":"2.5"}));
+    if(!narrow) svg.appendChild(el("text",{x:pts[0][0],y:H-34,"text-anchor":"middle","font-size":"12","font-weight":"700",fill:C.dim},"TODAY"));
+    svg.appendChild(el("text",{x:padL-10,y:bottom+20,"text-anchor":"end","font-size":"10.5","font-weight":"700",fill:C.dim,"letter-spacing":"1"},narrow?"":"BUOYS"));
+    svg.appendChild(el("line",{x1:padL,y1:bottom+31,x2:W-padR,y2:bottom+31,stroke:C.line,"stroke-width":"1"}));
+    f.weeks.forEach(function(w,i){
+      var x=X(i), y=Y(w.closing), isD=f.danger&&w.idx===f.danger.idx, isLow=f.lowest&&w.idx===f.lowest.idx;
+      var col=w.closing<0?C.buoy:(w.closing<f.cushionAmt?C.shoal:C.sea);
+      var c=el("circle",{cx:x,cy:y,r:(isD||isLow)?"6.5":"4.5",fill:col,stroke:C.paper,"stroke-width":"2"});
+      c.appendChild(el("title",{},w.label+" closes at "+money(w.closing)));
+      svg.appendChild(c);
+      if(!narrow || i%2===0 || isD){
+        svg.appendChild(el("text",{x:x,y:narrow?H-24:H-34,"text-anchor":"middle","font-size":"12","font-weight":isD?"800":"600",fill:isD?C.buoy:C.dim},"W"+w.idx));
+        if(!narrow) svg.appendChild(el("text",{x:x,y:H-19,"text-anchor":"middle","font-size":"11",fill:C.dim},shortDate(w.friday)));
+      }
+      // buoys: the biggest single payment out (red) / in (green) that week, if it's a big one
+      var bigOut=null, bigIn=null;
+      w.hits.forEach(function(h){
+        if(h.dir==="out"){ if(!bigOut||h.amount>bigOut.amount) bigOut=h; }
+        else { if(!bigIn||h.amount>bigIn.amount) bigIn=h; }
+      });
+      var by=bottom+22, off=0;
+      [[bigOut,C.buoy,7000],[bigIn,C.kelp,15000]].forEach(function(b){
+        if(!b[0] || b[0].amount<b[2]) return;
+        var bx=x+(off?9:-9)*(bigOut&&bigIn&&bigOut.amount>=7000&&bigIn.amount>=15000?1:0); off++;
+        var grp=el("g",{});
+        grp.appendChild(el("line",{x1:bx,y1:by+2,x2:bx,y2:by+9,stroke:b[1],"stroke-width":"1.5"}));
+        grp.appendChild(el("path",{d:"M"+(bx-5)+" "+(by+2)+" L"+bx+" "+(by-10)+" L"+(bx+5)+" "+(by+2)+" Z",fill:b[1],stroke:C.paper,"stroke-width":"1"}));
+        grp.appendChild(el("title",{},(b[0].dir==="out"?"Out: ":"In: ")+b[0].name+" "+money0(b[0].amount)+" on "+b[0].date));
+        svg.appendChild(grp);
+      });
     });
+    if(f.lowest){
+      var lx=X(f.lowest.idx-1), ly=Y(f.lowest.closing);
+      var right=lx<W*0.62, anchor=right?"start":"end", lblY=ly+4;
+      svg.appendChild(el("text",{x:lx+(right?12:-12),y:lblY,"paint-order":"stroke",stroke:C.paper,"stroke-width":"4","text-anchor":anchor,"font-size":"12","font-weight":"800",fill:f.lowest.closing<0?C.buoy:C.ink,"letter-spacing":"1.2"},(narrow?"LOW ":"LOW WATER ")+money0(f.lowest.closing)));
+    }
   }
 
-  // ---------- editing ----------
+  // ---------- editing (inline — no pop-ups) ----------
   function uid(){ return "x"+Math.random().toString(36).slice(2,9); }
-  function addItem(dir){
-    var name=prompt(dir==="in"?"What is coming in?":"What is going out?");
-    if(name===null) return;
-    var amount=parseFloat(prompt("How much? (numbers only)","1000"));
-    if(!isFinite(amount)) return;
-    var kind=(prompt("How often? once / weekly / biweekly / monthly / quarterly","monthly")||"monthly").toLowerCase().trim();
+  var editing=null; // {dir, id|null}
+  function openEditor(dir, it){
+    ["in","out"].forEach(function(d){ var e=$("ed_"+d); e.classList.remove("show"); e.innerHTML=""; });
+    editing={dir:dir, id:it?it.id:null};
+    var e=$("ed_"+dir);
+    var kinds=["once","weekly","biweekly","monthly","quarterly"];
+    e.innerHTML="<div class=\"grid\">"+
+      "<label class=\"f\">"+(dir==="in"?"What is coming in?":"What is going out?")+"<input id=\"ed_name\" value=\""+esc(it?it.name:"")+"\"></label>"+
+      "<label class=\"f\">How much?<input id=\"ed_amt\" type=\"number\" step=\"0.01\" value=\""+esc(it?it.amount:"1000")+"\"></label>"+
+      "<label class=\"f\">How often?<select id=\"ed_kind\">"+kinds.map(function(k){ return "<option value=\""+k+"\""+((it?it.kind:"monthly")===k?" selected":"")+">"+kindLabel(k)+"</option>"; }).join("")+"</select></label>"+
+      "<label class=\"f\">First date<input id=\"ed_date\" placeholder=\"YYYY-MM-DD\" value=\""+esc(it?it.date:state.asOf)+"\"></label>"+
+      (dir==="in"?"<label class=\"f\">Confidence %<input id=\"ed_conf\" type=\"number\" min=\"0\" max=\"100\" value=\""+esc(it?(it.confidence==null?100:it.confidence):"90")+"\"></label>":"<span></span>")+
+      "</div><div class=\"msg\" id=\"ed_msg\" role=\"alert\"></div><div class=\"row\"><button class=\"btn primary sm\" id=\"ed_save\">"+(it?"Save changes":"Add it")+"</button><button class=\"btn sm\" id=\"ed_cancel\">Cancel</button></div>";
+    e.classList.add("show");
+    $("ed_name").focus();
+  }
+  function closeEditor(){ if(!editing) return; var e=$("ed_"+editing.dir); e.classList.remove("show"); e.innerHTML=""; editing=null; }
+  function edMsg(t){ var m=$("ed_msg"); m.textContent=t; m.classList.add("show"); }
+  function saveEditor(){
+    var dir=editing.dir;
+    var name=$("ed_name").value;
+    var amount=parseFloat($("ed_amt").value);
+    if(!isFinite(amount)){ edMsg("How much? Numbers only."); return; }
+    var kind=($("ed_kind").value||"monthly").toLowerCase().trim();
     if(["once","weekly","biweekly","monthly","quarterly"].indexOf(kind)<0) kind="monthly";
-    var date=prompt("First date (YYYY-MM-DD)", state.asOf);
-    if(!validDate(date)){ alert("That is not a real date. Check the day of the month."); return; }
-    var it={id:uid(), dir:dir, name:name||"(unnamed)", amount:amount, kind:kind, date:date};
-    if(dir==="in"){
-      var conf=parseFloat(prompt("How confident, 0-100?","90"));
-      it.confidence=isFinite(conf)?Math.max(0,Math.min(100,conf)):100;
+    var date=$("ed_date").value.trim();
+    if(!validDate(date)){ edMsg("That is not a real date. Check the day of the month (YYYY-MM-DD)."); return; }
+    var conf=null;
+    if(dir==="in"){ conf=parseFloat($("ed_conf").value); conf=isFinite(conf)?Math.max(0,Math.min(100,conf)):100; }
+    if(editing.id){
+      var it=state.items.filter(function(x){ return x.id===editing.id; })[0];
+      if(it){ it.name=name||it.name; it.amount=amount; it.kind=kind; it.date=date; if(dir==="in") it.confidence=conf; }
+    } else {
+      var n={id:uid(), dir:dir, name:name||"(unnamed)", amount:amount, kind:kind, date:date};
+      if(dir==="in") n.confidence=conf;
+      state.items.push(n);
     }
-    state.items.push(it); render();
+    closeEditor(); render();
   }
 
   document.addEventListener("click", function(e){
@@ -514,17 +762,22 @@
     if(!b) return;
     if(b.classList.contains("del")){
       state.items=state.items.filter(function(it){ return it.id!==b.getAttribute("data-id"); });
-      render();
+      closeEditor(); render();
     } else if(b.classList.contains("edit")){
       var it=state.items.filter(function(x){ return x.id===b.getAttribute("data-id"); })[0];
       if(!it) return;
-      var a=parseFloat(prompt("New amount for "+it.name, it.amount));
-      if(isFinite(a)){ it.amount=a; render(); }
-    }
+      openEditor(it.dir, it);
+    } else if(b.id==="ed_save"){ saveEditor(); }
+    else if(b.id==="ed_cancel"){ closeEditor(); }
+  });
+  document.addEventListener("keydown", function(e){
+    if(!editing) return;
+    if(e.key==="Enter" && e.target && e.target.closest && e.target.closest(".editor") && e.target.tagName!=="BUTTON"){ e.preventDefault(); saveEditor(); }
+    if(e.key==="Escape"){ closeEditor(); }
   });
 
-  $("addIn").addEventListener("click", function(){ addItem("in"); });
-  $("addOut").addEventListener("click", function(){ addItem("out"); });
+  $("addIn").addEventListener("click", function(){ openEditor("in", null); });
+  $("addOut").addEventListener("click", function(){ openEditor("out", null); });
 
   ["openBal","asOf","buffer"].forEach(function(id){
     $(id).addEventListener("input", function(){
@@ -559,24 +812,41 @@
   $("expJson").addEventListener("click", function(){
     download("cash-forecast-backup.json", JSON.stringify(state,null,2), "application/json");
   });
+  $("printBtn").addEventListener("click", function(){ window.print(); });
   $("impBtn").addEventListener("click", function(){ $("impFile").click(); });
-  $("impFile").addEventListener("change", function(){
-    var file=this.files && this.files[0]; if(!file) return;
+  function fileMsg(t){ var m=$("fileMsg"); m.textContent=t||""; m.classList.toggle("show", !!t); }
+  function restoreFile(file){
+    if(!file) return;
     var fr=new FileReader();
     fr.onload=function(){
       try{
         var s=JSON.parse(fr.result);
         if(!s || !Array.isArray(s.items)) throw new Error("not a forecast backup");
         state=s; if(!state.scenario) state.scenario={lateDays:0,salesDrop:0};
-        syncInputs(); render();
-      }catch(err){ alert("That does not look like a forecast backup."); }
+        fileMsg(""); closeEditor(); syncInputs(); render(); jump();
+      }catch(err){ fileMsg("That does not look like a forecast backup."); }
     };
     fr.readAsText(file);
+  }
+  $("impFile").addEventListener("change", function(){
+    var file=this.files && this.files[0]; if(!file) return;
+    restoreFile(file);
     this.value="";
   });
+  var dz=$("dropZone");
+  ["dragenter","dragover"].forEach(function(ev){ dz.addEventListener(ev, function(e){ e.preventDefault(); dz.classList.add("over"); }); });
+  ["dragleave","drop"].forEach(function(ev){ dz.addEventListener(ev, function(e){ e.preventDefault(); dz.classList.remove("over"); }); });
+  dz.addEventListener("drop", function(e){ var f=e.dataTransfer && e.dataTransfer.files[0]; if(f) restoreFile(f); });
   $("resetBtn").addEventListener("click", function(){
-    state=demoState(); syncInputs(); render();
+    state=demoState(); fileMsg(""); closeEditor(); syncInputs(); render(); jump();
   });
+
+  function jump(){
+    if((window.innerWidth||1200)<900){
+      var o=$("results");
+      if(o && o.scrollIntoView) o.scrollIntoView({behavior:(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)?"auto":"smooth", block:"start"});
+    }
+  }
 
   function download(name, text, mime){
     var blob=new Blob([text], {type:mime});
@@ -595,6 +865,19 @@
     $("late").value=state.scenario.lateDays; $("lateV").textContent=state.scenario.lateDays;
     $("drop").value=state.scenario.salesDrop; $("dropV").textContent=state.scenario.salesDrop;
   }
+
+  // theme toggle (per-viewer convenience; storage may be unavailable)
+  (function(){
+    var d=document.documentElement;
+    try{ var t=localStorage.getItem("cff.theme"); if(t==="dark"||t==="light") d.dataset.theme=t; }catch(e){}
+    $("theme").addEventListener("click", function(){
+      d.dataset.theme=(d.dataset.theme==="dark"||(!d.dataset.theme&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))?"light":"dark";
+      try{ localStorage.setItem("cff.theme", d.dataset.theme); }catch(e){}
+      if(last) renderChart(last);
+    });
+    if(window.matchMedia){ try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function(){ if(last) renderChart(last); }); }catch(e){} }
+    var rt=null; window.addEventListener("resize", function(){ clearTimeout(rt); rt=setTimeout(function(){ if(last) renderChart(last); }, 150); });
+  })();
 
   // ---------- public API for testing and for the rig ----------
   window.CFF={
