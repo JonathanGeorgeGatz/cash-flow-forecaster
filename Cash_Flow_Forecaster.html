@@ -172,9 +172,15 @@ footer a{color:var(--mute)}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{.bar,.deck,.manifest .addbtn,.editor,.filecard,footer a,.tbtn,button.mini{display:none!important} body{background:#fff;color:#000} .card,.kpis,.tidetable{box-shadow:none} .contours{background:none}}
+
+/* phones: the bar hides "More free tools", so a slim strip above the page leads back to all tools (12-01) */
+.allt-strip{display:none}
+@media (max-width:720px){.allt-strip{display:flex;align-items:center;gap:6px;position:relative;z-index:60;padding:10px max(16px,env(safe-area-inset-left,0px));font-size:14px;font-weight:600;line-height:1.2;letter-spacing:normal;text-transform:none;color:inherit;text-decoration:none;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}}}}
+@media print{.allt-strip{display:none!important}}
 </style>
 </head>
 <body class="contours">
+<a class="allt-strip" href="https://jonathangeorgegatz.github.io/tools/">← All free tools</a>
 <header class="bar"><div class="wrap">
   <span class="mark"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><path d="M2 40c8-8 14-8 20 0s12 8 20 0 12-8 20-2" fill="none" stroke="#5fb3d9" stroke-width="5" stroke-linecap="round"/><path d="M27 10h10l3 20H24z" fill="#e8483a"/><rect x="22" y="28" width="20" height="5" rx="2.5" fill="#f3ead6"/></svg>The Cash-Flow Forecaster</span>
   <span class="pill hide-s" id="offlinePill">● Runs offline · 0 uploads</span>
